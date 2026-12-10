@@ -3,6 +3,7 @@
   --bg: #0b0f14; --surface: #141b24; --surface-2: #1b2430;
   --border: #263244; --text: #e7edf5; --muted: #8a98ab;
   --primary: #4f8cff; --primary-2: #7b5cff; --danger: #ff4d6d;
+  --success: #2ecc71;
   --radius: 16px;
 }
 html, body { height: 100%; }
@@ -114,6 +115,15 @@ img { display: block; max-width: 100%; }
 .post:hover .delete-btn { opacity: 1; }
 .delete-btn:hover { color: var(--danger); }
 
+.verify-btn {
+  margin-left: auto; background: transparent; border: 1px solid var(--border);
+  color: var(--muted); border-radius: 8px; padding: 4px 10px; font-size: .78rem;
+  cursor: pointer; transition: .18s;
+}
+.verify-btn:hover { border-color: var(--primary); color: var(--primary); }
+.verify-btn.revoke:hover { border-color: var(--danger); color: var(--danger); }
+.post-head .delete-btn { margin-left: 6px; }
+
 .comments { margin-top: 12px; border-top: 1px solid var(--border); padding-top: 12px; display: none; }
 .comments.open { display: block; }
 .comment { display: flex; gap: 8px; margin-bottom: 10px; font-size: .88rem; }
@@ -174,11 +184,23 @@ img { display: block; max-width: 100%; }
 .toast { padding: 12px 16px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border);
   color: var(--text); font-size: .9rem; box-shadow: 0 10px 30px rgba(0,0,0,.4); animation: toastIn .3s ease both; }
 .toast.error { border-color: var(--danger); }
-.toast.success { border-color: #2ecc71; }
+.toast.success { border-color: var(--success); }
 @keyframes toastIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 
 .verified-badge { display: inline-flex; vertical-align: middle; margin-left: 6px; width: 16px; height: 16px; }
 .verified-badge svg { width: 100%; height: 100%; }
+
+/* ===== ЧАТЫ ===== */
+.chats-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
+.chats-head .view-title { margin: 0; }
+.btn-sm { padding: 8px 12px; font-size: .82rem; border-radius: 10px; text-decoration: none; white-space: nowrap; }
+.chats-frame-wrap {
+  position: relative; width: 100%;
+  height: calc(100vh - 180px); min-height: 420px; max-height: calc(100vh - 180px);
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); overflow: hidden;
+}
+#chats-frame { width: 100%; height: 100%; border: 0; display: block; background: var(--surface-2); }
 
 @media (max-width: 760px) {
   .sidebar { display: none; }
@@ -193,4 +215,7 @@ img { display: block; max-width: 100%; }
   .profile-stats { justify-content: center; }
   .delete-btn { opacity: 1; }
   .settings-avatar-row { flex-direction: column; align-items: flex-start; }
+  .chats-frame-wrap { height: calc(100vh - 220px); max-height: calc(100vh - 220px); min-height: 360px; }
+  .chats-head { flex-wrap: wrap; }
+  .chats-head .btn-sm { width: 100%; justify-content: center; }
 }
