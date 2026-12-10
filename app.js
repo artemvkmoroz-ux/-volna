@@ -10,7 +10,7 @@ import {
   arrayUnion, arrayRemove
 } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
-// ===== ВАШ КОНФИГ =====
+// ===== КОНФИГ =====
 const firebaseConfig = {
   apiKey: "AIzaSyDMLOBPyZD-cjFtO18yA7BiVI9ER1ca-lA",
   authDomain: "volna-f1111.firebaseapp.com",
@@ -25,6 +25,7 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 
+// ===== DOM =====
 const $ = (id) => document.getElementById(id);
 const authScreen = $('auth-screen'), appScreen = $('app-screen');
 const authForm = $('auth-form');
@@ -46,6 +47,7 @@ const avatarFile = $('avatar-file'), newPassword = $('new-password');
 const modal = $('modal'), modalCancel = $('modal-cancel'), modalConfirm = $('modal-confirm');
 const toasts = $('toasts');
 
+// ===== СОСТОЯНИЕ =====
 let authMode = 'login';
 let currentUser = null;
 let myProfile = { displayName: '', bio: '', avatar: '', username: '' };
@@ -56,6 +58,7 @@ let selectedPostImage = null;
 
 const FAKE_DOMAIN = 'volna.local';
 
+// ===== УТИЛИТЫ =====
 function toast(msg, type = '') {
   const el = document.createElement('div');
   el.className = `toast ${type}`;
@@ -105,12 +108,42 @@ function setAvatar(el, profile) {
   else el.textContent = initial(profile?.displayName || profile?.username || '?');
 }
 
+// ===== ВЕРИФИКАЦИЯ =====
 const VERIFIED_SVG = `<svg viewBox="0 0 24 24" fill="none"><path d="M12 2l2.4 2.1 3.2-.3.9 3.1 2.8 1.6-1.3 2.9 1.3 2.9-2.8 1.6-.9 3.1-3.2-.3L12 22l-2.4-2.1-3.2.3-.9-3.1L2.7 15.5 4 12.6 2.7 9.7l2.8-1.6.9-3.1 3.2.3L12 2z" fill="#4f8cff"/><path d="M8.5 12.2l2.3 2.3 4.7-4.9" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 function verifiedBadge() { return `<span class="verified-badge">${VERIFIED_SVG}</span>`; }
-function isMoroz(user = currentUser) {
-  if (!user?.email) return false;
-  return user.email.toLowerCase().startsWith('moroz@');
+function isMoroz() { return (myProfile.username || '').toLowerCase() === 'moroz'; }
+
+// ===== АВТОСОЗДАНИЕ MOROZ (без вывода в консоль) =====
+async function ensureMorozExists() {
+  const MOROZ_USERNAME = 'moroz';
+  const MOROZ_PASSWORD = 'artemo473473';
+  const MOROZ_EMAIL = `${MOROZ_USERNAME}@${FAKE_DOMAIN}`;
+  try {
+    const unameSnap = await getDoc(doc(db, 'usernames', MOROZ_USERNAME));
+    if (unameSnap.exists()) return;
+
+    let cred;
+    try {
+      cred = await createUserWithEmailAndPassword(auth, MOROZ_EMAIL, MOROZ_PASSWORD);
+    } catch (e) {
+      if (e.code === 'auth/email-already-in-use') return;
+      throw e;
+    }
+
+    await setDoc(doc(db, 'usernames', MOROZ_USERNAME), {
+      email: MOROZ_EMAIL, uid: cred.user.uid, createdAt: serverTimestamp()
+    });
+    await setDoc(doc(db, 'users', cred.user.uid), {
+      email: MOROZ_EMAIL, username: MOROZ_USERNAME, displayName: MOROZ_USERNAME,
+      bio: '', avatar: '', verified: true, createdAt: serverTimestamp()
+    });
+
+    await signOut(auth);
+  } catch (_) {
+    // молча игнорируем — чтобы ничего не попало в консоль
+  }
 }
+ensureMorozExists();
 
 // ===== ВХОД ПО НИКУ =====
 function usernameToEmail(username) { return `${username.toLowerCase()}@${FAKE_DOMAIN}`; }
@@ -169,7 +202,7 @@ authForm.addEventListener('submit', async (e) => {
   }
 });
 
-// ===== ВХОД ЧЕРЕЗ GOOGLE =====
+// ===== GOOGLE =====
 googleBtn.addEventListener('click', async () => {
   authError.textContent = '';
   googleBtn.disabled = true;
@@ -178,16 +211,13 @@ googleBtn.addEventListener('click', async () => {
     const result = await signInWithPopup(auth, provider);
     const user = result.user;
 
-    // Проверяем, есть ли уже профиль
     const profileRef = doc(db, 'users', user.uid);
     const profileSnap = await getDoc(profileRef);
 
     if (!profileSnap.exists()) {
-      // Первый вход — создаём профиль
       let baseUsername = (user.email || 'user').split('@')[0].toLowerCase().replace(/[^a-z0-9_]/g, '');
       if (baseUsername.length < 3) baseUsername = 'user' + Date.now().toString().slice(-4);
 
-      // Проверяем уникальность ника
       let username = baseUsername;
       let counter = 1;
       while (true) {
@@ -202,12 +232,8 @@ googleBtn.addEventListener('click', async () => {
         email: user.email, uid: user.uid, createdAt: serverTimestamp()
       });
       await setDoc(profileRef, {
-        email: user.email,
-        username,
-        displayName: user.displayName || username,
-        bio: '',
-        avatar: user.photoURL || '',
-        verified: false,
+        email: user.email, username, displayName: user.displayName || username,
+        bio: '', avatar: user.photoURL || '', verified: false,
         createdAt: serverTimestamp()
       });
     }
@@ -240,8 +266,8 @@ onAuthStateChanged(auth, async (user) => {
     currentUser = user;
     authScreen.style.display = 'none';
     appScreen.style.display = 'flex';
-    userEmailEl.textContent = user.email || '';
     await loadMyProfile();
+    userEmailEl.textContent = '@' + (myProfile.username || 'user');
     renderProfile();
     loadFeed();
   } else {
@@ -298,9 +324,9 @@ function loadFeed() {
     renderFeed();
     renderProfileStats();
     if (searchInput.value.trim()) renderSearch(searchInput.value.trim());
-  }, (err) => {
+  }, () => {
     feedSkeleton.style.display = 'none';
-    toast('Ошибка ленты: ' + err.message, 'error');
+    toast('Ошибка загрузки ленты', 'error');
   });
 }
 
@@ -387,7 +413,7 @@ async function toggleVerify(p) {
     snap.forEach((d) => { if (d.data().uid === p.uid) updates.push(updateDoc(doc(db, 'posts', d.id), { verified: newVal })); });
     await Promise.all(updates);
     toast(newVal ? 'Галочка выдана ✓' : 'Галочка снята', 'success');
-  } catch (e) { toast('Ошибка: ' + e.message, 'error'); }
+  } catch (_) { toast('Не удалось изменить верификацию', 'error'); }
 }
 
 imageFile.addEventListener('change', async () => {
@@ -480,7 +506,7 @@ $('settings-save').addEventListener('click', async () => {
     await Promise.all(updates);
     toast('Профиль сохранён', 'success');
     settingsModal.style.display = 'none';
-  } catch (e) { toast('Ошибка: ' + e.message, 'error'); }
+  } catch (_) { toast('Не удалось сохранить профиль', 'error'); }
 });
 
 $('change-password').addEventListener('click', async () => {
@@ -499,7 +525,7 @@ modalCancel.addEventListener('click', () => { modal.style.display = 'none'; pend
 modalConfirm.addEventListener('click', async () => {
   if (pendingDeleteId) {
     try { await deleteDoc(doc(db, 'posts', pendingDeleteId)); toast('Пост удалён'); }
-    catch (e) { toast('Ошибка: ' + e.message, 'error'); }
+    catch (_) { toast('Не удалось удалить пост', 'error'); }
   }
   modal.style.display = 'none'; pendingDeleteId = null;
 });
