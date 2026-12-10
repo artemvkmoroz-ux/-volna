@@ -50,6 +50,7 @@
         <button class="nav-btn" data-view="search"><span class="nav-ico">🔍</span><span>Поиск</span></button>
         <button class="nav-btn" data-view="create"><span class="nav-ico">➕</span><span>Создать</span></button>
         <button class="nav-btn" data-view="profile"><span class="nav-ico">👤</span><span>Профиль</span></button>
+        <button class="nav-btn" data-view="chats"><span class="nav-ico">💬</span><span>Чаты</span></button>
       </nav>
       <button class="btn btn-ghost" id="open-settings">⚙️ Настройки</button>
     </aside>
@@ -117,6 +118,18 @@
         <h3 class="section-title">Мои посты</h3>
         <div id="my-posts" class="feed"></div>
       </section>
+
+      <section class="view" id="view-chats" style="display:none;">
+        <div class="chats-head">
+          <h2 class="view-title">Чаты</h2>
+          <a class="btn btn-ghost btn-sm" href="https://artemvkmoroz-ux.github.io/azerta/" target="_blank" rel="noopener">Открыть в новой вкладке ↗</a>
+        </div>
+        <div class="chats-frame-wrap">
+          <iframe id="chats-frame" title="Мессенджер" loading="lazy"
+            allow="clipboard-read; clipboard-write; microphone; camera"
+            referrerpolicy="no-referrer-when-downgrade"></iframe>
+        </div>
+      </section>
     </main>
 
     <nav class="bottom-nav">
@@ -124,6 +137,7 @@
       <button class="nav-btn" data-view="search"><span class="nav-ico">🔍</span></button>
       <button class="nav-btn" data-view="create"><span class="nav-ico">➕</span></button>
       <button class="nav-btn" data-view="profile"><span class="nav-ico">👤</span></button>
+      <button class="nav-btn" data-view="chats"><span class="nav-ico">💬</span></button>
     </nav>
   </div>
 
