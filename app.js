@@ -140,7 +140,7 @@ async function ensureMorozExists() {
 
     await signOut(auth);
   } catch (_) {
-    // молча игнорируем — чтобы ничего не попало в консоль
+    // молча игнорируем
   }
 }
 ensureMorozExists();
@@ -309,6 +309,14 @@ function switchView(name) {
   document.querySelectorAll('.view').forEach((v) => (v.style.display = 'none'));
   $('view-' + name).style.display = 'block';
   document.querySelectorAll('.nav-btn').forEach((b) => b.classList.toggle('active', b.dataset.view === name));
+
+  if (name === 'chats') {
+    const frame = document.getElementById('chats-frame');
+    if (frame && !frame.dataset.loaded) {
+      frame.src = 'https://artemvkmoroz-ux.github.io/azerta/';
+      frame.dataset.loaded = '1';
+    }
+  }
 }
 document.querySelectorAll('[data-view]').forEach((btn) => {
   btn.addEventListener('click', () => switchView(btn.dataset.view));
